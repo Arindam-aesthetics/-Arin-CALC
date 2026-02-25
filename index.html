@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arin / CALC</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;600;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #07070f;
+  --surface: #0e0e1b;
+  --surf2:   #151524;
+  --border:  #23233a;
+  --accent:  #00cfff;
+  --purple:  #7c4dff;
+  --orange:  #ff6b35;
+  --text:    #eaeaf6;
+  --muted:   #55556e;
+  --btnbg:   #111120;
+  --btnhov:  #191930;
+  --red:     #ff3f5f;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background-image:
+    radial-gradient(ellipse 55% 35% at 10% 10%, rgba(124,77,255,.08) 0%, transparent 55%),
+    radial-gradient(ellipse 45% 35% at 90% 90%, rgba(0,207,255,.07) 0%, transparent 55%);
+}
+
+.calc {
+  width: 100%;
+  max-width: 490px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 32px 80px rgba(0,0,0,.75), inset 0 1px 0 rgba(255,255,255,.04);
+}
+
+/* ── HEADER ── */
+.hdr {
+  padding: 13px 18px 11px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border);
+  background: var(--surf2);
+}
+.logo {
+  font-family: 'Syne', sans-serif;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .02em;
+  line-height: 1;
+}
+.logo .tag-open  { color: var(--accent); }
+.logo .tag-name  { color: var(--text); }
+.logo .tag-close { color: var(--purple); }
+.logo .calc-word { color: var(--muted); font-size: 10px; font-family:'JetBrains Mono',monospace; font-weight:400; letter-spacing:.22em; margin-left: 6px; }
+
+.tabs { display: flex; gap: 4px; }
+.tab {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+.tab.on { background: var(--purple); border-color: var(--purple); color: #fff; }
+
+/* ── SHARED DISPLAY ── */
+.display {
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  padding: 12px 18px 10px;
+  min-height: 82px;
+}
+.disp-expr {
+  font-size: 11px;
+  color: var(--muted);
+  text-align: right;
+  min-height: 15px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 3px;
+  letter-spacing: .02em;
+}
+.disp-val {
+  font-size: 38px;
+  font-weight: 300;
+  text-align: right;
+  color: var(--text);
+  min-height: 46px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1.1;
+  letter-spacing: -.02em;
+  transition: font-size .1s, color .12s;
+}
+.disp-val.med  { font-size: 27px; }
+.disp-val.sml  { font-size: 19px; }
+.disp-val.err  { color: var(--red); font-size: 17px; font-weight: 400; }
+
+/* ── ANGLE BAR (sci only) ── */
+.angle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 18px;
+  background: var(--surf2);
+  border-bottom: 1px solid var(--border);
+}
+.angle-lbl { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .14em; }
+.atog { display: flex; gap: 2px; background: var(--bg); border-radius: 8px; padding: 2px; }
+.abtn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 4px 13px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .06em;
+}
+.abtn.on { background: var(--accent); color: #000; font-weight: 700; }
+
+/* ── PANELS ── */
+.panel { display: none; padding: 11px 11px 13px; }
+.panel.on { display: block; }
+
+/* ── BUTTON GRID ── */
+.g { display: grid; gap: 6px; margin-bottom: 6px; }
+.c5 { grid-template-columns: repeat(5,1fr); }
+.c4 { grid-template-columns: repeat(4,1fr); }
+.sep { height: 1px; background: var(--border); margin: 5px 0 6px; }
+
+.btn {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 500;
+  font-size: 13px;
+  height: 47px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: var(--btnbg);
+  color: var(--text);
+  cursor: pointer;
+  transition: background .11s, transform .07s, border-color .11s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  line-height: 1;
+}
+.btn:hover  { background: var(--btnhov); border-color: rgba(255,255,255,.11); }
+.btn:active { transform: scale(0.92); }
+
+/* button colour variants */
+.fn  { color: var(--accent);  font-size: 11px; }
+.op  { color: var(--purple);  font-weight: 700; font-size: 17px; }
+.num { font-size: 15px; font-weight: 500; }
+.eq  {
+  background: linear-gradient(135deg, var(--purple), #4422bb);
+  border-color: var(--purple);
+  color: #fff;
+  font-size: 20px;
+  font-weight: 700;
+  box-shadow: 0 4px 16px rgba(124,77,255,.38);
+}
+.eq:hover  { background: linear-gradient(135deg,#9966ff,#5533cc); }
+.cl  { color: var(--red);    border-color: rgba(255,63,95,.25); }
+.cl:hover  { background: rgba(255,63,95,.1); border-color: rgba(255,63,95,.45); }
+.inv-on { color: var(--orange) !important; border-color: rgba(255,107,53,.45) !important; }
+
+/* ── BASE CONVERTER ── */
+.blabel { font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: .15em; margin-bottom: 6px; }
+.binput {
+  width: 100%;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 13px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 15px;
+  outline: none;
+  transition: border-color .2s;
+  margin-bottom: 9px;
+}
+.binput:focus { border-color: var(--accent); }
+.bbtnrow { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 11px; }
+.bbtn {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 5px 11px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--btnbg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+  text-transform: uppercase;
+  letter-spacing: .1em;
+}
+.bbtn.on { background: var(--accent); border-color: var(--accent); color: #000; font-weight: 700; }
+.bres { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.bcard {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 9px 11px;
+  cursor: pointer;
+  transition: border-color .18s;
+}
+.bcard:hover { border-color: var(--accent); }
+.bcard-lbl { font-size: 8px; color: var(--muted); text-transform: uppercase; letter-spacing: .12em; margin-bottom: 3px; }
+.bcard-val { font-size: 12px; color: var(--accent); word-break: break-all; min-height: 17px; }
+.bcard-val.berr { color: var(--red); font-size: 10px; }
+.bhint { font-size: 9px; color: var(--muted); margin-top: 7px; }
+
+/* ── MATRIX ── */
+.mxhdr { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 9px; }
+.mxlbl { font-size: 11px; color: var(--muted); }
+.mxn {
+  width: 44px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 5px 7px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 13px;
+  outline: none;
+  text-align: center;
+}
+.mxbuild {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 6px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--purple);
+  background: transparent;
+  color: var(--purple);
+  cursor: pointer;
+  transition: all .18s;
+  letter-spacing: .06em;
+}
+.mxbuild:hover { background: var(--purple); color: #fff; }
+.mxgrid { display: grid; gap: 5px; margin-bottom: 9px; }
+.mxcell {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 6px 3px;
+  color: var(--text);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  outline: none;
+  text-align: center;
+  width: 100%;
+  transition: border-color .18s;
+}
+.mxcell:focus { border-color: var(--purple); }
+.mxops { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 9px; }
+.mxop {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9px;
+  padding: 7px 13px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--btnbg);
+  color: var(--muted);
+  cursor: pointer;
+  transition: all .18s;
+}
+.mxop:hover { border-color: var(--purple); color: var(--purple); }
+.mxout {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 11px 13px;
+  min-height: 42px;
+  line-height: 1.6;
+  font-size: 13px;
+  overflow-x: auto;
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 420px) {
+  body { padding: 0; align-items: flex-start; }
+  .calc { border-radius: 0; max-width: 100%; min-height: 100vh; }
+  .btn  { height: 43px; font-size: 12px; }
+  .num  { font-size: 14px; }
+  .disp-val { font-size: 32px; }
+}
+@media (max-width: 340px) {
+  .btn  { height: 38px; font-size: 10px; }
+  .g    { gap: 4px; }
+  .fn   { font-size: 9px; }
+}
+</style>
+</head>
+<body>
+<div class="calc">
+
+  <!-- HEADER -->
+  <div class="hdr">
+    <div class="logo">
+      <span class="tag-open">&lt;Arin</span>
+      <span class="tag-close"> /&gt;</span>
+      <span class="calc-word">CALC</span>
+    </div>
+    <div class="tabs">
+      <button class="tab on"  onclick="gotoPanel('sci')">SCI</button>
+      <button class="tab"     onclick="gotoPanel('base')">BASE</button>
+      <button class="tab"     onclick="gotoPanel('matrix')">MATRIX</button>
+    </div>
+  </div>
+
+  <!-- DISPLAY — shared, but history cleared on panel switch -->
+  <div class="display">
+    <div class="disp-expr" id="dexpr"></div>
+    <div class="disp-val"  id="dval">0</div>
+  </div>
+
+  <!-- ANGLE BAR -->
+  <div class="angle-bar" id="anglebar">
+    <span class="angle-lbl">Angle</span>
+    <div class="atog">
+      <button class="abtn on" id="abtn-deg" onclick="setAngle('deg')">DEG</button>
+      <button class="abtn"    id="abtn-rad" onclick="setAngle('rad')">RAD</button>
+    </div>
+  </div>
+
+  <!-- ══ SCIENTIFIC PANEL ══ -->
+  <div class="panel on" id="panel-sci">
+
+    <!-- Row 1: INV + trig + log -->
+    <div class="g c5">
+      <button class="btn fn" id="binv" onclick="toggleInv()">INV</button>
+      <button class="btn fn" id="bsin" onclick="applyTrig('sin')">sin</button>
+      <button class="btn fn" id="bcos" onclick="applyTrig('cos')">cos</button>
+      <button class="btn fn" id="btan" onclick="applyTrig('tan')">tan</button>
+      <button class="btn fn"           onclick="applyFn('log10')">log</button>
+    </div>
+
+    <!-- Row 2: roots, ln, power, exp -->
+    <div class="g c5">
+      <button class="btn fn" onclick="applyFn('sqrt')">√x</button>
+      <button class="btn fn" onclick="applyFn('cbrt')">∛x</button>
+      <button class="btn fn" onclick="applyFn('ln')">ln</button>
+      <button class="btn fn" onclick="doBinOp('^')">xʸ</button>
+      <button class="btn fn" onclick="applyFn('exp')">eˣ</button>
+    </div>
+
+    <!-- Row 3: misc -->
+    <div class="g c5">
+      <button class="btn fn" onclick="applyFn('fact')">n!</button>
+      <button class="btn fn" onclick="doBinOp('%')">mod</button>
+      <button class="btn fn" onclick="applyFn('recip')">1/x</button>
+      <button class="btn fn" onclick="applyFn('abs')">|x|</button>
+      <button class="btn fn" onclick="applyFn('sqr')">x²</button>
+    </div>
+
+    <!-- Constants row -->
+    <div class="g c5">
+      <button class="btn fn" onclick="useConst(Math.PI,'π')">π</button>
+      <button class="btn fn" onclick="useConst(Math.E,'e')">e</button>
+      <button class="btn fn" style="grid-column:span 3; font-size:10px; color:var(--muted);" onclick="nothing()">── constants ──</button>
+    </div>
+
+    <div class="sep"></div>
+
+    <!-- Main numpad -->
+    <div class="g c4">
+      <button class="btn cl"  onclick="doC()">C</button>
+      <button class="btn fn"  onclick="doNeg()">±</button>
+      <button class="btn fn"  onclick="doBk()">⌫</button>
+      <button class="btn op"  onclick="doBinOp('/')">÷</button>
+
+      <button class="btn num" onclick="dig('7')">7</button>
+      <button class="btn num" onclick="dig('8')">8</button>
+      <button class="btn num" onclick="dig('9')">9</button>
+      <button class="btn op"  onclick="doBinOp('*')">×</button>
+
+      <button class="btn num" onclick="dig('4')">4</button>
+      <button class="btn num" onclick="dig('5')">5</button>
+      <button class="btn num" onclick="dig('6')">6</button>
+      <button class="btn op"  onclick="doBinOp('-')">−</button>
+
+      <button class="btn num" onclick="dig('1')">1</button>
+      <button class="btn num" onclick="dig('2')">2</button>
+      <button class="btn num" onclick="dig('3')">3</button>
+      <button class="btn op"  onclick="doBinOp('+')">+</button>
+
+      <button class="btn num" onclick="dig('0')" style="grid-column:span 2; font-size:15px;">0</button>
+      <button class="btn fn"  onclick="doDot()">.</button>
+      <button class="btn eq"  onclick="doEq()">=</button>
+    </div>
+  </div>
+
+  <!-- ══ BASE CONVERTER PANEL ══ -->
+  <div class="panel" id="panel-base">
+    <div class="blabel">Enter Number</div>
+    <input class="binput" id="binput" placeholder="Type a value…" oninput="convertBase()" autocomplete="off" spellcheck="false">
+
+    <div class="blabel">Input Base</div>
+    <div class="bbtnrow">
+      <button class="bbtn on" onclick="setBase(10,this)">DEC · 10</button>
+      <button class="bbtn"    onclick="setBase(2, this)">BIN · 2</button>
+      <button class="bbtn"    onclick="setBase(8, this)">OCT · 8</button>
+      <button class="bbtn"    onclick="setBase(16,this)">HEX · 16</button>
+    </div>
+
+    <div class="bres">
+      <div class="bcard" onclick="copyB('br-dec')">
+        <div class="bcard-lbl">Decimal (10)</div>
+        <div class="bcard-val" id="br-dec">—</div>
+      </div>
+      <div class="bcard" onclick="copyB('br-bin')">
+        <div class="bcard-lbl">Binary (2)</div>
+        <div class="bcard-val" id="br-bin">—</div>
+      </div>
+      <div class="bcard" onclick="copyB('br-oct')">
+        <div class="bcard-lbl">Octal (8)</div>
+        <div class="bcard-val" id="br-oct">—</div>
+      </div>
+      <div class="bcard" onclick="copyB('br-hex')">
+        <div class="bcard-lbl">Hexadecimal (16)</div>
+        <div class="bcard-val" id="br-hex">—</div>
+      </div>
+    </div>
+    <div class="bhint">Tap a result card to copy · Supports negative integers</div>
+  </div>
+
+  <!-- ══ MATRIX PANEL ══ -->
+  <div class="panel" id="panel-matrix">
+    <div class="mxhdr">
+      <span class="mxlbl">Size</span>
+      <input class="mxn" id="mxn" type="number" min="1" max="6" value="3">
+      <span class="mxlbl">×</span>
+      <span class="mxlbl" id="mxn2">3</span>
+      <button class="mxbuild" onclick="buildMx()">Build</button>
+    </div>
+    <div class="mxgrid" id="mxgrid"></div>
+    <div class="mxops">
+      <button class="mxop" onclick="mxDet()">Determinant</button>
+      <button class="mxop" onclick="mxTrace()">Trace</button>
+      <button class="mxop" onclick="mxTranspose()">Transpose</button>
+      <button class="mxop" onclick="mxInverse()">Inverse</button>
+    </div>
+    <div class="mxout" id="mxout" style="color:var(--muted)">Build a matrix, then choose an operation.</div>
+  </div>
+
+</div><!-- .calc -->
+
+<script>
+'use strict';
+/* ═══════════════════════════════════════════════════════
+   CALCULATOR STATE
+   Key insight: scientific functions ONLY apply when user
+   has entered a number (numEntered = true). Otherwise they
+   show a prompt. Display history is completely separate
+   from the BASE and MATRIX panels.
+═══════════════════════════════════════════════════════ */
+
+var S = {
+  val:        '0',      // string on display
+  left:       null,     // stored left operand (number)
+  op:         null,     // pending binary operator
+  numEntered: false,    // has user typed at least one digit since last reset/op?
+  afterEq:    false,    // did we just finish an = press?
+  afterOp:    false,    // did we just press an operator?
+};
+
+var angleMode = 'deg';
+var invMode   = false;
+var baseConv  = 10;
+var matN      = 3;
+
+var EL = {
+  val:  document.getElementById('dval'),
+  expr: document.getElementById('dexpr'),
+};
+
+/* ── RENDER ─────────────────────────── */
+function render() {
+  var v = S.val;
+  EL.val.className = 'disp-val';
+  if (v.length > 17) EL.val.classList.add('sml');
+  else if (v.length > 11) EL.val.classList.add('med');
+  EL.val.textContent = v;
+}
+
+function setExpr(t) { EL.expr.textContent = t || ''; }
+
+function showErr(msg) {
+  EL.val.className = 'disp-val err';
+  EL.val.textContent = msg;
+  // Reset state after error — user must re-enter
+  S.val = '0'; S.left = null; S.op = null;
+  S.numEntered = false; S.afterEq = false; S.afterOp = false;
+}
+
+function nothing() {} // placeholder
+
+/* ── DIGIT ENTRY ────────────────────── */
+function dig(d) {
+  if (S.afterEq || S.afterOp) {
+    // Start fresh number entry
+    S.val = (d === '0') ? '0' : d;
+    S.afterEq = false;
+    S.afterOp = false;
+  } else {
+    S.val = (S.val === '0') ? d : S.val + d;
+  }
+  S.numEntered = true;
+  render();
+}
+
+function doDot() {
+  if (S.afterEq || S.afterOp) {
+    S.val = '0.';
+    S.afterEq = false; S.afterOp = false;
+  } else if (S.val.indexOf('.') === -1) {
+    S.val += '.';
+  }
+  S.numEntered = true;
+  render();
+}
+
+function doBk() {
+  if (S.afterEq || !S.numEntered) return;
+  if (S.val.length <= 1 || (S.val === '-0')) {
+    S.val = '0'; S.numEntered = false;
+  } else {
+    S.val = S.val.slice(0, -1);
+    if (S.val === '-' || S.val === '') { S.val = '0'; S.numEntered = false; }
+  }
+  render();
+}
+
+function doC() {
+  S.val = '0'; S.left = null; S.op = null;
+  S.numEntered = false; S.afterEq = false; S.afterOp = false;
+  setExpr('');
+  render();
+}
+
+function doNeg() {
+  var v = parseFloat(S.val);
+  if (!isNaN(v) && v !== 0) {
+    S.val = fmt(-v);
+    render();
+  }
+}
+
+function useConst(val, label) {
+  S.val = fmt(val);
+  S.numEntered = true;
+  S.afterEq = false; S.afterOp = false;
+  setExpr('Constant: ' + label);
+  render();
+}
+
+/* ── BINARY OPERATORS ───────────────── */
+function doBinOp(op) {
+  // Must have a number to operate on
+  if (!S.numEntered && S.left === null && !S.afterEq) return;
+
+  var cur = parseFloat(S.val);
+  if (isNaN(cur)) return;
+
+  if (S.op !== null && !S.afterOp && S.numEntered) {
+    // Chain: compute pending
+    var res = compute(S.left, cur, S.op);
+    if (res === null) return;
+    S.left = res;
+    S.val  = fmt(res);
+  } else {
+    S.left = cur;
+  }
+
+  S.op       = op;
+  S.afterOp  = true;
+  S.afterEq  = false;
+  S.numEntered = false;
+  setExpr(fmt(S.left) + ' ' + opSym(op));
+  render();
+}
+
+/* ── EQUALS ─────────────────────────── */
+function doEq() {
+  if (S.op === null) {
+    // No operator — just clean-display the number
+    if (S.numEntered || S.afterEq) {
+      var v = parseFloat(S.val);
+      if (!isNaN(v)) { S.val = fmt(v); render(); }
+    }
+    return;
+  }
+  if (!S.numEntered) return; // must type right-hand side
+
+  var right = parseFloat(S.val);
+  if (isNaN(right)) return;
+
+  setExpr(fmt(S.left) + ' ' + opSym(S.op) + ' ' + fmt(right) + ' =');
+  var res = compute(S.left, right, S.op);
+  if (res === null) return;
+
+  S.val  = fmt(res);
+  S.left = null; S.op = null;
+  S.numEntered = false; S.afterOp = false; S.afterEq = true;
+  render();
+}
+
+function compute(a, b, op) {
+  switch (op) {
+    case '+': return a + b;
+    case '-': return a - b;
+    case '*': return a * b;
+    case '/':
+      if (b === 0) { showErr('Division by Zero'); return null; }
+      return a / b;
+    case '^': return Math.pow(a, b);
+    case '%': return a % b;
+  }
+  return null;
+}
+
+function opSym(op) {
+  return {'+':'+','-':'−','*':'×','/':'÷','^':'^','%':'mod'}[op] || op;
+}
+
+/* ── UNARY / SCIENTIFIC FUNCTIONS ─────
+   IMPORTANT: these only fire if the user has
+   actually entered a number (numEntered=true)
+   OR if there's a result from a previous calc.
+   If neither, we show a gentle prompt instead.
+─────────────────────────────────────── */
+function needsNumber() {
+  // Returns true if we have a valid number to work with
+  return S.numEntered || S.afterEq || S.afterOp;
+}
+
+function applyFn(fn) {
+  if (!S.numEntered && !S.afterEq) {
+    // No number entered yet — show hint in expr line, do nothing
+    setExpr('Enter a number first, then press ' + fn);
+    return;
+  }
+
+  var v = parseFloat(S.val);
+  if (isNaN(v)) { showErr('Invalid number'); return; }
+
+  var r;
+  switch (fn) {
+    case 'sqrt':
+      if (v < 0) { showErr('√ needs x ≥ 0'); return; }
+      r = Math.sqrt(v); break;
+    case 'cbrt':
+      r = Math.cbrt(v); break;
+    case 'sqr':
+      r = v * v; break;
+    case 'log10':
+      if (v <= 0) { showErr('log needs x > 0'); return; }
+      r = Math.log10(v); break;
+    case 'ln':
+      if (v <= 0) { showErr('ln needs x > 0'); return; }
+      r = Math.log(v); break;
+    case 'exp':
+      r = Math.exp(v);
+      if (!isFinite(r)) { showErr('Overflow'); return; }
+      break;
+    case 'fact':
+      var iv = Math.round(v);
+      if (iv < 0 || iv !== v) { showErr('n! needs integer ≥ 0'); return; }
+      r = factorial(iv);
+      if (!isFinite(r)) { showErr('Overflow'); return; }
+      break;
+    case 'recip':
+      if (v === 0) { showErr('1/0 is undefined'); return; }
+      r = 1 / v; break;
+    case 'abs':
+      r = Math.abs(v); break;
+    default:
+      showErr('Unknown function'); return;
+  }
+
+  if (isNaN(r)) { showErr('Math Error'); return; }
+  setExpr(fn + '(' + fmt(v) + ') =');
+  S.val = fmt(r);
+  S.numEntered = false; S.afterEq = true; S.afterOp = false;
+  S.left = null; S.op = null;
+  render();
+}
+
+/* ── TRIG FUNCTIONS ─────────────────── */
+function applyTrig(fn) {
+  if (!S.numEntered && !S.afterEq) {
+    setExpr('Enter angle value first, then press ' + (invMode ? 'arc' : '') + fn);
+    return;
+  }
+
+  var v = parseFloat(S.val);
+  if (isNaN(v)) { showErr('Invalid number'); return; }
+
+  var r;
+  if (!invMode) {
+    // Forward trig: input is angle, convert to radians if needed
+    var rad = (angleMode === 'deg') ? v * Math.PI / 180 : v;
+    if      (fn === 'sin') r = Math.sin(rad);
+    else if (fn === 'cos') r = Math.cos(rad);
+    else {
+      // tan undefined at 90 + 180k degrees
+      if (angleMode === 'deg') {
+        var norm = ((v % 360) + 360) % 360;
+        if (norm === 90 || norm === 270) { showErr('tan(90°) undefined'); return; }
+      }
+      r = Math.tan(rad);
+    }
+    // Kill floating-point noise like 6.12e-17 for cos(90)
+    if (Math.abs(r) < 1e-10) r = 0;
+    setExpr(fn + '(' + v + (angleMode === 'deg' ? '°' : ' rad') + ') =');
+  } else {
+    // Inverse trig: output is angle
+    if ((fn === 'sin' || fn === 'cos') && (v < -1 || v > 1)) {
+      showErr('Domain: −1 ≤ x ≤ 1'); return;
+    }
+    if      (fn === 'sin') r = Math.asin(v);
+    else if (fn === 'cos') r = Math.acos(v);
+    else                   r = Math.atan(v);
+    if (angleMode === 'deg') r = r * 180 / Math.PI;
+    if (Math.abs(r) < 1e-10) r = 0;
+    setExpr('arc' + fn + '(' + fmt(v) + ') → ' + (angleMode === 'deg' ? 'deg' : 'rad'));
+  }
+
+  if (isNaN(r)) { showErr('Math Error'); return; }
+  S.val = fmt(r);
+  S.numEntered = false; S.afterEq = true; S.afterOp = false;
+  S.left = null; S.op = null;
+  render();
+}
+
+/* ── HELPERS ────────────────────────── */
+function fmt(v) {
+  if (!isFinite(v)) return v > 0 ? 'Infinity' : '-Infinity';
+  // toPrecision(12) kills floating-point garbage, parseFloat removes trailing zeros
+  return String(parseFloat(v.toPrecision(12)));
+}
+
+function factorial(n) {
+  if (n === 0 || n === 1) return 1;
+  if (n > 170) return Infinity;
+  var r = 1;
+  for (var i = 2; i <= n; i++) r *= i;
+  return r;
+}
+
+/* ── ANGLE & INV ─────────────────────── */
+function setAngle(mode) {
+  angleMode = mode;
+  document.getElementById('abtn-deg').classList.toggle('on', mode === 'deg');
+  document.getElementById('abtn-rad').classList.toggle('on', mode === 'rad');
+}
+
+function toggleInv() {
+  invMode = !invMode;
+  document.getElementById('binv').classList.toggle('inv-on', invMode);
+  document.getElementById('bsin').textContent = invMode ? 'sin⁻¹' : 'sin';
+  document.getElementById('bcos').textContent = invMode ? 'cos⁻¹' : 'cos';
+  document.getElementById('btan').textContent = invMode ? 'tan⁻¹' : 'tan';
+}
+
+/* ── KEYBOARD ────────────────────────── */
+document.addEventListener('keydown', function(e) {
+  if (!document.getElementById('panel-sci').classList.contains('on')) return;
+  var k = e.key;
+  if (k >= '0' && k <= '9') { dig(k); return; }
+  if (k === '.')             { doDot(); return; }
+  if (k === '+')             { doBinOp('+'); return; }
+  if (k === '-')             { doBinOp('-'); return; }
+  if (k === '*')             { doBinOp('*'); return; }
+  if (k === '/') { e.preventDefault(); doBinOp('/'); return; }
+  if (k === '^')             { doBinOp('^'); return; }
+  if (k === 'Enter' || k === '=') { doEq(); return; }
+  if (k === 'Backspace')     { doBk(); return; }
+  if (k === 'Escape')        { doC(); return; }
+});
+
+/* ═══════════════════════════════════════
+   PANEL SWITCHING
+   Clear expression line on switch so
+   sci history doesn't bleed into other panels
+═══════════════════════════════════════ */
+function gotoPanel(name) {
+  document.querySelectorAll('.panel').forEach(function(p) { p.classList.remove('on'); });
+  document.querySelectorAll('.tab').forEach(function(t) { t.classList.remove('on'); });
+  document.getElementById('panel-' + name).classList.add('on');
+  var map = { sci:0, base:1, matrix:2 };
+  document.querySelectorAll('.tab')[map[name]].classList.add('on');
+
+  // Angle bar only relevant to SCI
+  document.getElementById('anglebar').style.display = (name === 'sci') ? 'flex' : 'none';
+
+  // Clear expression line to avoid bleeding
+  setExpr('');
+
+  // Hide the entire display area on non-SCI panels — it's irrelevant there
+  var dispEl = document.querySelector('.display');
+  if (name !== 'sci') {
+    dispEl.style.display = 'none';
+  } else {
+    dispEl.style.display = '';
+    render();
+  }
+}
+
+/* ═══════════════════════════════════════
+   BASE CONVERTER
+═══════════════════════════════════════ */
+function setBase(base, el) {
+  baseConv = base;
+  document.querySelectorAll('.bbtn').forEach(function(b) { b.classList.remove('on'); });
+  el.classList.add('on');
+  convertBase();
+}
+
+function convertBase() {
+  var raw = document.getElementById('binput').value.trim().toUpperCase();
+  var ids = ['br-dec','br-bin','br-oct','br-hex'];
+
+  if (!raw) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      el.textContent = '—'; el.className = 'bcard-val';
+    });
+    return;
+  }
+
+  var neg = (raw[0] === '-');
+  var abs = neg ? raw.slice(1) : raw;
+
+  var ok = { 2:/^[01]+$/, 8:/^[0-7]+$/, 10:/^[0-9]+$/, 16:/^[0-9A-F]+$/ };
+  if (!abs || !ok[baseConv].test(abs)) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      el.textContent = 'Invalid characters'; el.className = 'bcard-val berr';
+    });
+    return;
+  }
+
+  var dec = parseInt(abs, baseConv);
+  if (isNaN(dec)) {
+    ids.forEach(function(id) {
+      var el = document.getElementById(id);
+      el.textContent = 'Parse error'; el.className = 'bcard-val berr';
+    });
+    return;
+  }
+
+  var sign = neg ? '-' : '';
+  document.getElementById('br-dec').textContent = sign + dec.toString(10);
+  document.getElementById('br-bin').textContent = sign + dec.toString(2);
+  document.getElementById('br-oct').textContent = sign + dec.toString(8);
+  document.getElementById('br-hex').textContent = sign + dec.toString(16).toUpperCase();
+  ids.forEach(function(id) { document.getElementById(id).className = 'bcard-val'; });
+}
+
+function copyB(id) {
+  var el  = document.getElementById(id);
+  var txt = el.textContent;
+  if (txt === '—' || el.classList.contains('berr')) return;
+  var orig = txt;
+  try { navigator.clipboard.writeText(txt); } catch(e) {}
+  el.textContent = '✓ Copied';
+  setTimeout(function() { el.textContent = orig; }, 800);
+}
+
+/* ═══════════════════════════════════════
+   MATRIX CALCULATOR
+═══════════════════════════════════════ */
+function buildMx() {
+  matN = Math.min(6, Math.max(1, parseInt(document.getElementById('mxn').value) || 3));
+  document.getElementById('mxn').value = matN;
+  document.getElementById('mxn2').textContent = matN;
+
+  var grid = document.getElementById('mxgrid');
+  grid.style.gridTemplateColumns = 'repeat(' + matN + ', 1fr)';
+  grid.innerHTML = '';
+
+  for (var i = 0; i < matN; i++) {
+    for (var j = 0; j < matN; j++) {
+      var inp = document.createElement('input');
+      inp.className = 'mxcell';
+      inp.type = 'text';
+      inp.inputMode = 'decimal';
+      inp.value = (i === j ? '1' : '0');
+      inp.placeholder = '0';
+      grid.appendChild(inp);
+    }
+  }
+  mxOut('<span style="color:var(--muted)">Matrix ' + matN + '×' + matN + ' ready. Choose an operation.</span>');
+}
+
+function getMx() {
+  var cells = document.querySelectorAll('.mxcell');
+  var m = [];
+  for (var i = 0; i < matN; i++) {
+    m[i] = [];
+    for (var j = 0; j < matN; j++) {
+      var v = parseFloat(cells[i * matN + j].value);
+      m[i][j] = isNaN(v) ? 0 : v;
+    }
+  }
+  return m;
+}
+
+function mxOut(html) { document.getElementById('mxout').innerHTML = html; }
+
+function mxDet() {
+  if (!document.querySelectorAll('.mxcell').length) { mxOut('<span style="color:var(--red)">Build matrix first.</span>'); return; }
+  var d = mxDetCalc(getMx());
+  mxOut('<span style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.1em">det(A)</span><br><span style="color:var(--accent);font-size:20px">' + fmt(d) + '</span>');
+}
+
+function mxTrace() {
+  if (!document.querySelectorAll('.mxcell').length) { mxOut('<span style="color:var(--red)">Build matrix first.</span>'); return; }
+  var m = getMx(), tr = 0;
+  for (var i = 0; i < matN; i++) tr += m[i][i];
+  mxOut('<span style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.1em">tr(A)</span><br><span style="color:var(--accent);font-size:20px">' + fmt(tr) + '</span>');
+}
+
+function mxTranspose() {
+  if (!document.querySelectorAll('.mxcell').length) { mxOut('<span style="color:var(--red)">Build matrix first.</span>'); return; }
+  var m = getMx();
+  var t = Array.from({length:matN}, function(_,i) { return Array.from({length:matN}, function(_,j) { return m[j][i]; }); });
+  var cells = document.querySelectorAll('.mxcell');
+  for (var i = 0; i < matN; i++) for (var j = 0; j < matN; j++) cells[i*matN+j].value = fmt(t[i][j]);
+  mxOut('<span style="color:var(--muted);font-size:9px">Transposed. Matrix updated in-place (Aᵀ).</span>');
+}
+
+function mxInverse() {
+  if (!document.querySelectorAll('.mxcell').length) { mxOut('<span style="color:var(--red)">Build matrix first.</span>'); return; }
+  var m = getMx();
+  if (Math.abs(mxDetCalc(m)) < 1e-12) { mxOut('<span style="color:var(--red)">Singular matrix — no inverse exists (det = 0).</span>'); return; }
+  var inv = mxInvCalc(m);
+  if (!inv) { mxOut('<span style="color:var(--red)">Could not compute inverse.</span>'); return; }
+  var html = '<span style="color:var(--muted);font-size:9px;text-transform:uppercase;letter-spacing:.1em">A⁻¹</span><div style="overflow-x:auto;margin-top:7px"><table style="border-collapse:separate;border-spacing:4px">';
+  for (var i = 0; i < matN; i++) {
+    html += '<tr>';
+    for (var j = 0; j < matN; j++) {
+      html += '<td style="background:var(--surf2);border:1px solid var(--border);border-radius:5px;padding:5px 8px;color:var(--accent);font-size:11px;white-space:nowrap">' + fmt(inv[i][j]) + '</td>';
+    }
+    html += '</tr>';
+  }
+  html += '</table></div>';
+  mxOut(html);
+}
+
+function mxDetCalc(m) {
+  var n = m.length;
+  if (n === 1) return m[0][0];
+  if (n === 2) return m[0][0]*m[1][1] - m[0][1]*m[1][0];
+  var d = 0;
+  for (var j = 0; j < n; j++) {
+    var minor = m.slice(1).map(function(row) { return row.filter(function(_, jj) { return jj !== j; }); });
+    d += (j % 2 === 0 ? 1 : -1) * m[0][j] * mxDetCalc(minor);
+  }
+  return d;
+}
+
+function mxInvCalc(mat) {
+  var n = mat.length;
+  var m  = mat.map(function(r) { return r.slice(); });
+  var id = Array.from({length:n}, function(_,i) { return Array.from({length:n}, function(_,j) { return i===j?1:0; }); });
+  for (var col = 0; col < n; col++) {
+    var pivRow = -1, pivAbs = 0;
+    for (var r = col; r < n; r++) { if (Math.abs(m[r][col]) > pivAbs) { pivAbs = Math.abs(m[r][col]); pivRow = r; } }
+    if (pivRow < 0 || pivAbs < 1e-12) return null;
+    var tmp; tmp = m[col]; m[col] = m[pivRow]; m[pivRow] = tmp;
+    tmp = id[col]; id[col] = id[pivRow]; id[pivRow] = tmp;
+    var sc = m[col][col];
+    for (var j = 0; j < n; j++) { m[col][j] /= sc; id[col][j] /= sc; }
+    for (var r = 0; r < n; r++) {
+      if (r === col) continue;
+      var f = m[r][col];
+      for (var j = 0; j < n; j++) { m[r][j] -= f*m[col][j]; id[r][j] -= f*id[col][j]; }
+    }
+  }
+  return id;
+}
+
+/* ── INIT ────────────────────────────── */
+buildMx();
+render();
+</script>
+</body>
+</html>
